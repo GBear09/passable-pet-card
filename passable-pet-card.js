@@ -6,7 +6,7 @@
  * with real-time activity tracking, collar LED controls, lost mode emergency trigger, and native visual UI editor.
  */
 
-const CARD_VERSION = "1.0.2";
+const CARD_VERSION = "1.0.3";
 
 console.info(
   `%c PASSABLE-PET-CARD %c v${CARD_VERSION} `,
@@ -2285,5 +2285,5 @@ class PassablePetCardEditor extends LitElement {
 }
 
 // Define custom elements
-customElements.define("passable-pet-card", PassablePetCard);
-customElements.define("passable-pet-card-editor", PassablePetCardEditor);
+if (!customElements.get("passable-pet-card")) customElements.define("passable-pet-card", PassablePetCard);
+if (!customElements.get("passable-pet-card-editor")) customElements.define("passable-pet-card-editor", PassablePetCardEditor);
