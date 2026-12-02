@@ -1,12 +1,12 @@
 /**
  * Passable Pet Card
- * Version: 1.0.2
+ * Version: 1.1.0
  * GitHub: https://github.com/GBear09/passable-pet-card
  * Description: A sleek, comprehensive Home Assistant dashboard card for Fi smart dog collars (TryFi)
  * with real-time activity tracking, collar LED controls, lost mode emergency trigger, and native visual UI editor.
  */
 
-const CARD_VERSION = "1.0.3";
+const CARD_VERSION = "1.1.0";
 
 console.info(
   `%c PASSABLE-PET-CARD %c v${CARD_VERSION} `,
@@ -24,9 +24,12 @@ window.customCards.push({
   documentationURL: "https://github.com/GBear09/passable-pet-card",
 });
 
-const LitElement =
-  window.LitElement ||
-  Object.getPrototypeOf(customElements.get("hui-entities-card"));
+const LitElement = Object.getPrototypeOf(
+  customElements.get("ha-panel-lovelace") ||
+    customElements.get("hui-entities-card") ||
+    customElements.get("hui-masonry-view") ||
+    customElements.get("hc-main")
+);
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
@@ -101,6 +104,21 @@ class PassablePetCard extends LitElement {
     this._confirmModal = null;
     this._touchStartX = null;
     this._touchStartY = null;
+    this._onKeyDown = (ev) => {
+      if (ev.key === "Escape" && this._confirmModal) {
+        this._closeModal();
+      }
+    };
+  }
+
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener("keydown", this._onKeyDown);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener("keydown", this._onKeyDown);
   }
 
   setConfig(config) {
@@ -120,6 +138,15 @@ class PassablePetCard extends LitElement {
 
   getCardSize() {
     return 7;
+  }
+
+  getGridOptions() {
+    return {
+      columns: 12,
+      min_columns: 6,
+      rows: "auto",
+      min_rows: 2,
+    };
   }
 
   static getConfigElement() {
@@ -1011,15 +1038,22 @@ class PassablePetCard extends LitElement {
 
     return html`
       <div class="modal-backdrop" @click=${() => this._closeModal()}>
-        <div class="modal-box" @click=${(e) => e.stopPropagation()}>
+        <div
+          class="modal-box"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label=${title}
+          @click=${(e) => e.stopPropagation()}
+        >
           <div class="modal-header">
             <ha-icon icon="mdi:alert-circle" style="color: ${confirmColor}"></ha-icon>
             <h3 class="modal-title">${title}</h3>
           </div>
           <p class="modal-body">${message}</p>
           <div class="modal-actions">
-            <button class="modal-btn btn-cancel" @click=${() => this._closeModal()}>Cancel</button>
+            <button type="button" class="modal-btn btn-cancel" @click=${() => this._closeModal()}>Cancel</button>
             <button
+              type="button"
               class="modal-btn btn-confirm"
               style="background: ${confirmColor}"
               @click=${() => this._executeLostMode()}
@@ -1038,25 +1072,86 @@ class PassablePetCard extends LitElement {
         display: block;
         width: 100%;
         box-sizing: border-box;
+        font-family: var(--ha-font-family-body, var(--font-family, inherit));
+
+        /* Material 3 Expressive Surface Hierarchy (Nerwyn Material You v5 + HA fallbacks) */
+        --m3-surface-low: var(--md-sys-color-surface-container-low, var(--card-background-color, #fff));
+        --m3-surface: var(--md-sys-color-surface-container, rgba(128, 128, 128, 0.08));
+        --m3-surface-high: var(--md-sys-color-surface-container-high, rgba(128, 128, 128, 0.12));
+        --m3-surface-highest: var(--md-sys-color-surface-container-highest, rgba(128, 128, 128, 0.16));
+        --m3-on-surface: var(--md-sys-color-on-surface, var(--primary-text-color));
+        --m3-on-surface-variant: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
+        --m3-outline-variant: var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.22)));
+
+        /* Material 3 Accent Roles */
+        --m3-primary: var(--md-sys-color-primary, var(--primary-color, #03a9f4));
+        --m3-on-primary: var(--md-sys-color-on-primary, var(--text-primary-color, #fff));
+        --m3-primary-container: var(--md-sys-color-primary-container, color-mix(in srgb, var(--m3-primary) 18%, transparent));
+        --m3-on-primary-container: var(--md-sys-color-on-primary-container, var(--m3-primary));
+        --m3-secondary-container: var(--md-sys-color-secondary-container, color-mix(in srgb, var(--m3-primary) 14%, var(--m3-surface-high)));
+        --m3-on-secondary-container: var(--md-sys-color-on-secondary-container, var(--m3-on-surface));
+        --m3-tertiary: var(--md-sys-color-tertiary, #9333ea);
+        --m3-tertiary-container: var(--md-sys-color-tertiary-container, color-mix(in srgb, var(--m3-tertiary) 18%, transparent));
+        --m3-on-tertiary-container: var(--md-sys-color-on-tertiary-container, var(--m3-tertiary));
+        --m3-error: var(--md-sys-color-error, var(--error-color, #dc2626));
+        --m3-error-container: var(--md-sys-color-error-container, color-mix(in srgb, var(--m3-error) 18%, transparent));
+        --m3-on-error-container: var(--md-sys-color-on-error-container, var(--m3-error));
+
+        /* Harmonized Semantic Colors */
+        --m3-good: var(--success-color, #16a34a);
+        --m3-warn: var(--warning-color, #d97706);
+        --m3-danger: var(--error-color, #dc2626);
+        --m3-info: var(--info-color, #0284c7);
+
+        /* Material 3 Expressive Shape Scale */
+        --m3-radius-card: var(--ha-card-border-radius, var(--md-sys-shape-corner-extra-large, 28px));
+        --m3-radius-inner: clamp(16px, calc(var(--ha-card-border-radius, 28px) - 8px), 20px);
+        --m3-radius-lg: var(--md-sys-shape-corner-large, 16px);
+        --m3-radius-md: var(--md-sys-shape-corner-medium, 12px);
+        --m3-radius-sm: var(--md-sys-shape-corner-small, 8px);
+        --m3-radius-full: var(--md-sys-shape-corner-full, 9999px);
+
+        /* Material 3 Expressive Spring Motion */
+        --m3-spatial-fast: var(--md-sys-motion-expressive-spatial-fast, 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90));
+        --m3-spatial-default: var(--md-sys-motion-expressive-spatial-default, 500ms cubic-bezier(0.38, 1.21, 0.22, 1.00));
+        --m3-effects-fast: var(--md-sys-motion-expressive-effects-fast, 150ms cubic-bezier(0.31, 0.94, 0.34, 1.00));
+        --m3-effects-default: var(--md-sys-motion-expressive-effects-default, 200ms cubic-bezier(0.34, 0.80, 0.34, 1.00));
+
+        /* State Layers & Focus */
+        --m3-state-hover: color-mix(in srgb, var(--m3-on-surface) 8%, transparent);
+        --m3-state-press: color-mix(in srgb, var(--m3-on-surface) 12%, transparent);
+        --m3-focus-ring: var(--wa-focus-ring, 3px solid var(--md-sys-color-secondary, var(--m3-primary)));
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      .nav-item:focus-visible,
+      .control-card:focus-visible,
+      .stat-tile:focus-visible,
+      .segment:focus-visible,
+      .place-banner:focus-visible,
+      .emergency-lost-trigger:focus-visible {
+        outline: var(--m3-focus-ring);
+        outline-offset: 2px;
       }
 
       ha-card {
-        background: var(--ha-card-background, #fff);
-        box-shadow: var(--ha-card-box-shadow, 0 2px 4px rgba(0, 0, 0, 0.1));
+        border-radius: var(--m3-radius-card);
+        background: var(--ha-card-background, var(--m3-surface-low));
+        box-shadow: var(--ha-card-box-shadow, var(--md-sys-elevation-level1, 0 2px 4px rgba(0, 0, 0, 0.1)));
         overflow: hidden;
-        color: var(--primary-text-color);
-        border-radius: var(--ha-card-border-radius, 12px);
+        color: var(--m3-on-surface);
         display: flex;
         flex-direction: column;
         position: relative;
         width: 100%;
         box-sizing: border-box;
-        transition: border 0.3s ease, box-shadow 0.3s ease;
+        transition: border var(--m3-effects-default), box-shadow var(--m3-effects-default);
       }
 
       ha-card.is-lost {
-        border: 2px solid #F44336;
-        box-shadow: 0 0 16px rgba(244, 67, 54, 0.4);
+        border: 2px solid var(--m3-danger);
+        box-shadow: 0 0 16px color-mix(in srgb, var(--m3-danger) 40%, transparent);
       }
 
       /* TOAST NOTIFICATION */
@@ -1065,20 +1160,20 @@ class PassablePetCard extends LitElement {
         top: 16px;
         left: 50%;
         transform: translateX(-50%) translateY(-20px);
-        background: rgba(30, 30, 30, 0.95);
-        color: white;
+        background: var(--md-sys-color-inverse-surface, #303030);
+        color: var(--md-sys-color-inverse-on-surface, #f5f5f5);
         padding: 8px 16px;
-        border-radius: 20px;
+        border-radius: var(--m3-radius-full);
         font-size: 0.85em;
         font-weight: 500;
         pointer-events: none;
         opacity: 0;
-        transition: all 0.3s ease;
+        transition: opacity var(--m3-effects-default), transform var(--m3-spatial-fast);
         z-index: 10;
         display: flex;
         align-items: center;
         gap: 8px;
-        box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        box-shadow: var(--md-sys-elevation-level2, 0 4px 12px rgba(0, 0, 0, 0.25));
       }
       .toast.show {
         opacity: 1;
@@ -1087,12 +1182,11 @@ class PassablePetCard extends LitElement {
 
       /* HEADER */
       .header {
-        padding: 16px 16px 0;
+        padding: 16px 16px 14px;
         display: flex;
         justify-content: space-between;
         align-items: flex-start;
-        border-bottom: 1px solid var(--divider-color, #e0e0e0);
-        padding-bottom: 16px;
+        border-bottom: 1px solid var(--m3-outline-variant);
         margin-bottom: 16px;
         flex-shrink: 0;
       }
@@ -1101,20 +1195,23 @@ class PassablePetCard extends LitElement {
         flex-direction: column;
       }
       .title {
-        font-size: 24px;
-        font-weight: 600;
+        font-family: var(--ha-font-family-heading, var(--font-family, inherit));
+        font-size: var(--md-sys-typescale-emphasized-headline-small-size, 22px);
+        font-weight: var(--md-sys-typescale-emphasized-headline-small-weight, 600);
+        line-height: var(--md-sys-typescale-headline-small-line-height, 28px);
+        letter-spacing: var(--md-sys-typescale-headline-small-tracking, -0.01em);
         margin: 0;
-        letter-spacing: -0.01em;
         display: flex;
         align-items: center;
         gap: 8px;
+        color: var(--m3-on-surface);
       }
       .title-icon {
-        color: var(--primary-color, #ff9800);
+        color: var(--m3-primary);
       }
       .subtitle {
-        color: var(--secondary-text-color, #757575);
-        font-size: 13px;
+        color: var(--m3-on-surface-variant);
+        font-size: var(--md-sys-typescale-body-medium-size, 13px);
         margin-top: 2px;
         margin-bottom: 0;
         font-weight: 400;
@@ -1123,7 +1220,7 @@ class PassablePetCard extends LitElement {
         font-size: 11px;
         font-weight: 700;
         padding: 4px 10px;
-        border-radius: 12px;
+        border-radius: var(--m3-radius-full);
         text-transform: uppercase;
         letter-spacing: 0.5px;
         display: flex;
@@ -1131,20 +1228,20 @@ class PassablePetCard extends LitElement {
         gap: 4px;
       }
       .status-chip.home {
-        background: rgba(76, 175, 80, 0.15);
-        color: #4CAF50;
+        background: color-mix(in srgb, var(--m3-good) 16%, transparent);
+        color: var(--m3-good);
       }
       .status-chip.away {
-        background: rgba(33, 150, 243, 0.15);
-        color: #2196F3;
+        background: color-mix(in srgb, var(--m3-info) 16%, transparent);
+        color: var(--m3-info);
       }
       .status-chip.charging {
-        background: rgba(255, 152, 0, 0.18);
-        color: #FF9800;
+        background: color-mix(in srgb, var(--m3-warn) 18%, transparent);
+        color: var(--m3-warn);
       }
       .status-chip.lost {
-        background: rgba(244, 67, 54, 0.2);
-        color: #F44336;
+        background: color-mix(in srgb, var(--m3-danger) 20%, transparent);
+        color: var(--m3-danger);
         animation: pulseAlert 1.5s infinite;
       }
       .alert-icon {
@@ -1155,31 +1252,36 @@ class PassablePetCard extends LitElement {
       .nav-bar {
         display: flex;
         justify-content: center;
-        gap: 16px;
+        gap: 12px;
         background: transparent;
         padding: 0 16px 12px 16px;
         margin-bottom: 8px;
-        border-bottom: 1px solid var(--divider-color, #e0e0e0);
+        border-bottom: 1px solid var(--m3-outline-variant);
         flex-shrink: 0;
       }
       .nav-item {
         padding: 8px 14px;
         cursor: pointer;
-        color: var(--secondary-text-color);
-        border-radius: 24px;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        color: var(--m3-on-surface-variant);
+        border-radius: var(--m3-radius-full);
+        transition: background var(--m3-effects-default), color var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
         display: flex;
         align-items: center;
         justify-content: center;
         background: transparent;
       }
-      .nav-item:hover {
-        background-color: rgba(var(--primary-color-rgb, 255, 152, 0), 0.08);
+      .nav-item:hover:not(.active) {
+        background-color: var(--m3-state-hover);
+        color: var(--m3-on-surface);
+      }
+      .nav-item:active {
+        border-radius: var(--m3-radius-md);
+        transform: scale(0.95);
       }
       .nav-item.active {
-        background-color: var(--primary-color, #ff9800);
-        color: var(--text-primary-color, #fff);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        background-color: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container);
+        box-shadow: var(--md-sys-elevation-level1, 0 1px 4px rgba(0, 0, 0, 0.12));
       }
       .nav-item ha-icon {
         --mdc-icon-size: 20px;
@@ -1189,7 +1291,7 @@ class PassablePetCard extends LitElement {
         opacity: 0;
         overflow: hidden;
         white-space: nowrap;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: max-width var(--m3-spatial-fast), opacity var(--m3-effects-fast), margin-left var(--m3-spatial-fast);
         font-weight: 600;
         font-size: 0.82em;
         text-transform: uppercase;
@@ -1249,36 +1351,36 @@ class PassablePetCard extends LitElement {
         position: relative;
         width: 160px;
         height: 160px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         padding: 4px;
-        background: linear-gradient(135deg, rgba(var(--primary-color-rgb, 255, 152, 0), 0.3), rgba(0,0,0,0.05));
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+        background: linear-gradient(135deg, color-mix(in srgb, var(--m3-primary) 30%, transparent), var(--m3-surface));
+        box-shadow: var(--md-sys-elevation-level2, 0 4px 16px rgba(0, 0, 0, 0.12));
         display: flex;
         align-items: center;
         justify-content: center;
       }
       .avatar-wrapper.lost-glow {
-        box-shadow: 0 0 20px rgba(244, 67, 54, 0.6);
+        box-shadow: 0 0 20px color-mix(in srgb, var(--m3-danger) 60%, transparent);
         animation: pulseAlert 1.5s infinite;
       }
       .pet-avatar {
         width: 100%;
         height: 100%;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         object-fit: cover;
       }
       .avatar-fallback {
         width: 100%;
         height: 100%;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         display: flex;
         align-items: center;
         justify-content: center;
-        background: var(--secondary-background-color, #f5f5f5);
+        background: var(--m3-surface-high);
       }
       .avatar-fallback ha-icon {
         --mdc-icon-size: 72px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
 
       /* BATTERY RING OVERLAY */
@@ -1288,9 +1390,9 @@ class PassablePetCard extends LitElement {
         right: -6px;
         width: 60px;
         height: 60px;
-        border-radius: 50%;
-        background: var(--ha-card-background, #fff);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-low);
+        box-shadow: var(--md-sys-elevation-level2, 0 2px 8px rgba(0, 0, 0, 0.18));
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1304,14 +1406,14 @@ class PassablePetCard extends LitElement {
       }
       .ring-bg {
         fill: none;
-        stroke: var(--divider-color, #e0e0e0);
+        stroke: var(--m3-surface-highest);
         stroke-width: 8;
       }
       .ring-progress {
         fill: none;
         stroke-width: 8;
         stroke-linecap: round;
-        transition: stroke-dashoffset 0.5s ease;
+        transition: stroke-dashoffset var(--m3-spatial-default);
       }
       .battery-ring-content {
         position: absolute;
@@ -1322,32 +1424,39 @@ class PassablePetCard extends LitElement {
       .ring-val {
         font-size: 13px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
       }
       .charge-bolt {
         --mdc-icon-size: 20px;
-        color: #FF9800;
+        color: var(--m3-warn);
         animation: pulseAlert 1s infinite;
       }
 
       /* BADGES */
       .badge-pill {
         position: absolute;
-        background: var(--ha-card-background, #fff);
-        padding: 4px 8px;
-        border-radius: 12px;
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        color: var(--m3-on-surface);
+        padding: 4px 10px;
+        border-radius: var(--m3-radius-full);
         font-size: 11px;
         font-weight: 600;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        box-shadow: var(--md-sys-elevation-level1, 0 2px 6px rgba(0, 0, 0, 0.14));
         display: flex;
         align-items: center;
         gap: 4px;
         cursor: pointer;
         z-index: 2;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .badge-pill:active {
+        transform: scale(0.95);
       }
       .badge-pill ha-icon {
         --mdc-icon-size: 14px;
-        color: var(--primary-color, #ff9800);
+        color: var(--m3-primary);
       }
       .badge-pill.top-left {
         top: 0px;
@@ -1363,15 +1472,23 @@ class PassablePetCard extends LitElement {
         display: flex;
         align-items: center;
         gap: 8px;
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
-        padding: 8px 14px;
-        border-radius: 12px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        padding: 10px 14px;
+        border-radius: var(--m3-radius-md);
         cursor: pointer;
         width: 100%;
         box-sizing: border-box;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .place-banner:hover {
+        background: var(--m3-surface-high);
+      }
+      .place-banner:active {
+        transform: scale(0.99);
       }
       .place-icon {
-        color: var(--primary-color, #ff9800);
+        color: var(--m3-primary);
         --mdc-icon-size: 22px;
       }
       .place-info {
@@ -1382,11 +1499,11 @@ class PassablePetCard extends LitElement {
       .place-title {
         font-size: 14px;
         font-weight: 600;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
       .place-address {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -1400,19 +1517,23 @@ class PassablePetCard extends LitElement {
         width: 100%;
       }
       .control-card {
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.03));
-        border: 1px solid var(--divider-color, rgba(0, 0, 0, 0.08));
-        border-radius: 12px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 10px 12px;
         display: flex;
         align-items: center;
         justify-content: space-between;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: background var(--m3-effects-fast), border-color var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
       }
       .control-card:hover {
-        background: rgba(var(--primary-color-rgb, 255, 152, 0), 0.06);
-        border-color: var(--primary-color, #ff9800);
+        background: var(--m3-surface-high);
+        border-color: var(--m3-primary);
+      }
+      .control-card:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.97);
       }
       .control-main {
         display: flex;
@@ -1423,9 +1544,9 @@ class PassablePetCard extends LitElement {
       .led-bulb-indicator {
         width: 14px;
         height: 14px;
-        border-radius: 50%;
-        border: 2px solid rgba(0,0,0,0.1);
-        transition: all 0.3s ease;
+        border-radius: var(--m3-radius-full);
+        border: 2px solid var(--m3-outline-variant);
+        transition: all var(--m3-effects-default);
       }
       .control-text {
         display: flex;
@@ -1433,54 +1554,56 @@ class PassablePetCard extends LitElement {
       }
       .control-label {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-weight: 500;
       }
       .control-status {
         font-size: 13px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
       .control-status.status-danger {
-        color: #F44336;
+        color: var(--m3-danger);
       }
       .color-palette-btn {
         padding: 4px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         display: flex;
         align-items: center;
         justify-content: center;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
+        transition: background var(--m3-effects-fast), color var(--m3-effects-fast);
       }
       .color-palette-btn:hover {
-        color: var(--primary-color, #ff9800);
-        background: rgba(0,0,0,0.06);
+        color: var(--m3-primary);
+        background: var(--m3-state-hover);
       }
       .control-icon {
         --mdc-icon-size: 22px;
-        color: #4CAF50;
+        color: var(--m3-good);
         margin-right: 8px;
       }
       .control-card.is-lost-active {
-        background: rgba(244, 67, 54, 0.12);
-        border-color: #F44336;
+        background: color-mix(in srgb, var(--m3-danger) 14%, transparent);
+        border-color: var(--m3-danger);
       }
       .control-card.is-lost-active .control-icon {
-        color: #F44336;
+        color: var(--m3-danger);
       }
 
       /* COLOR SWATCH DRAWER */
       .color-drawer {
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.04));
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         padding: 10px 12px;
-        border-radius: 12px;
+        border-radius: var(--m3-radius-md);
         width: 100%;
         box-sizing: border-box;
       }
       .drawer-title {
         font-size: 11px;
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         margin-bottom: 8px;
       }
       .swatch-grid {
@@ -1491,11 +1614,11 @@ class PassablePetCard extends LitElement {
       .color-swatch {
         width: 26px;
         height: 26px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
         cursor: pointer;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.25);
-        border: 2px solid #fff;
-        transition: transform 0.15s ease;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+        border: 2px solid var(--m3-surface-low);
+        transition: transform var(--m3-spatial-fast);
       }
       .color-swatch:hover {
         transform: scale(1.2);
@@ -1508,22 +1631,27 @@ class PassablePetCard extends LitElement {
         width: 100%;
       }
       .stat-tile {
-        background: var(--secondary-background-color, rgba(0, 0, 0, 0.03));
-        border-radius: 12px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 10px 12px;
         display: flex;
         align-items: center;
         gap: 10px;
         cursor: pointer;
-        transition: transform 0.15s ease;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
       }
       .stat-tile:hover {
+        background: var(--m3-surface-high);
         transform: translateY(-2px);
+      }
+      .stat-tile:active {
+        transform: scale(0.97);
       }
       .stat-icon-wrapper {
         width: 36px;
         height: 36px;
-        border-radius: 10px;
+        border-radius: var(--m3-radius-sm);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1532,10 +1660,10 @@ class PassablePetCard extends LitElement {
       .stat-icon-wrapper ha-icon {
         --mdc-icon-size: 20px;
       }
-      .steps-bg { background: rgba(76, 175, 80, 0.15); color: #4CAF50; }
-      .dist-bg { background: rgba(33, 150, 243, 0.15); color: #2196F3; }
-      .sleep-bg { background: rgba(103, 58, 183, 0.15); color: #673AB7; }
-      .nap-bg { background: rgba(255, 152, 0, 0.15); color: #FF9800; }
+      .steps-bg { background: color-mix(in srgb, var(--m3-good) 16%, transparent); color: var(--m3-good); }
+      .dist-bg { background: color-mix(in srgb, var(--m3-info) 16%, transparent); color: var(--m3-info); }
+      .sleep-bg { background: color-mix(in srgb, var(--m3-tertiary) 16%, transparent); color: var(--m3-tertiary); }
+      .nap-bg { background: color-mix(in srgb, var(--m3-warn) 16%, transparent); color: var(--m3-warn); }
 
       .stat-data {
         display: flex;
@@ -1545,45 +1673,57 @@ class PassablePetCard extends LitElement {
       .stat-val {
         font-size: 15px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
       .stat-label {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
 
       /* ACTIVITY VIEW STYLES */
       .segmented-control {
         display: flex;
-        background: var(--secondary-background-color, rgba(0,0,0,0.06));
-        border-radius: 12px;
-        padding: 3px;
+        background: var(--m3-surface-high);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-full);
+        padding: 4px;
+        gap: 4px;
         width: 100%;
         box-sizing: border-box;
       }
       .segment {
         flex: 1;
         text-align: center;
-        padding: 6px 0;
+        padding: 7px 0;
         font-size: 12px;
         font-weight: 600;
-        border-radius: 9px;
+        border-radius: var(--m3-radius-full);
         cursor: pointer;
-        color: var(--secondary-text-color);
-        transition: all 0.2s ease;
+        color: var(--m3-on-surface-variant);
+        transition: background var(--m3-effects-default), color var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
+      }
+      .segment:hover:not(.active) {
+        background: var(--m3-state-hover);
+        color: var(--m3-on-surface);
+      }
+      .segment:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.96);
       }
       .segment.active {
-        background: var(--ha-card-background, #fff);
-        color: var(--primary-text-color);
-        box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+        background: var(--m3-secondary-container);
+        color: var(--m3-on-secondary-container);
+        box-shadow: var(--md-sys-elevation-level1, 0 1px 4px rgba(0, 0, 0, 0.12));
       }
 
       .goal-ring-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 14px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-lg);
         padding: 16px;
         display: flex;
         flex-direction: column;
@@ -1605,14 +1745,14 @@ class PassablePetCard extends LitElement {
       }
       .goal-ring-bg {
         fill: none;
-        stroke: var(--divider-color, #e0e0e0);
+        stroke: var(--m3-surface-highest);
         stroke-width: 10;
       }
       .goal-ring-bar {
         fill: none;
         stroke-width: 10;
         stroke-linecap: round;
-        transition: stroke-dashoffset 0.6s ease;
+        transition: stroke-dashoffset var(--m3-spatial-default);
       }
       .goal-center-text {
         position: absolute;
@@ -1624,33 +1764,35 @@ class PassablePetCard extends LitElement {
       .goal-steps-val {
         font-size: 22px;
         font-weight: 800;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
         line-height: 1.1;
       }
       .goal-steps-unit {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         text-transform: uppercase;
         letter-spacing: 0.5px;
       }
       .goal-pct-chip {
         font-size: 10px;
         font-weight: 700;
-        padding: 2px 6px;
-        border-radius: 8px;
-        background: rgba(var(--primary-color-rgb, 255, 152, 0), 0.15);
-        color: var(--primary-color, #ff9800);
+        font-variant-numeric: tabular-nums;
+        padding: 2px 8px;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-primary-container);
+        color: var(--m3-on-primary-container);
         margin-top: 4px;
       }
       .goal-pct-chip.goal-met {
-        background: rgba(76, 175, 80, 0.18);
-        color: #4CAF50;
+        background: color-mix(in srgb, var(--m3-good) 18%, transparent);
+        color: var(--m3-good);
       }
       .goal-stats-row {
         display: flex;
         justify-content: space-around;
         width: 100%;
-        border-top: 1px solid var(--divider-color, rgba(0,0,0,0.08));
+        border-top: 1px solid var(--m3-outline-variant);
         padding-top: 10px;
       }
       .goal-substat {
@@ -1660,12 +1802,13 @@ class PassablePetCard extends LitElement {
       }
       .substat-label {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .substat-val {
         font-size: 14px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
       }
 
       .card-section-title {
@@ -1673,7 +1816,7 @@ class PassablePetCard extends LitElement {
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.5px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         margin-top: 4px;
       }
       .metrics-row-container {
@@ -1682,33 +1825,44 @@ class PassablePetCard extends LitElement {
         gap: 8px;
       }
       .metric-summary-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 10px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 8px;
         display: flex;
         flex-direction: column;
         align-items: center;
         cursor: pointer;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .metric-summary-card:hover {
+        background: var(--m3-surface-high);
+      }
+      .metric-summary-card:active {
+        transform: scale(0.97);
       }
       .metric-tag {
         font-size: 11px;
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .metric-main {
         font-size: 14px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
       }
       .metric-sub {
         font-size: 10px;
-        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface-variant);
       }
 
       /* WELLNESS VIEW */
       .wellness-hero-card {
-        background: linear-gradient(135deg, rgba(103, 58, 183, 0.1), rgba(33, 150, 243, 0.05));
-        border-radius: 14px;
+        background: linear-gradient(135deg, color-mix(in srgb, var(--m3-tertiary) 12%, transparent), color-mix(in srgb, var(--m3-info) 6%, transparent));
+        border: 1px solid color-mix(in srgb, var(--m3-tertiary) 24%, transparent);
+        border-radius: var(--m3-radius-lg);
         padding: 14px 16px;
         display: flex;
         align-items: center;
@@ -1722,9 +1876,9 @@ class PassablePetCard extends LitElement {
       .wellness-icon-ring {
         width: 42px;
         height: 42px;
-        border-radius: 50%;
-        background: rgba(103, 58, 183, 0.15);
-        color: #673AB7;
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-tertiary-container);
+        color: var(--m3-on-tertiary-container);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1734,26 +1888,28 @@ class PassablePetCard extends LitElement {
       }
       .wellness-title {
         font-size: 12px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         font-weight: 500;
       }
       .wellness-hero-val {
         font-size: 20px;
         font-weight: 800;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
       }
       .wellness-badge {
-        background: rgba(103, 58, 183, 0.15);
-        color: #673AB7;
+        background: var(--m3-tertiary-container);
+        color: var(--m3-on-tertiary-container);
         padding: 4px 10px;
-        border-radius: 12px;
+        border-radius: var(--m3-radius-full);
         font-size: 11px;
         font-weight: 700;
       }
 
       .sleep-ratio-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 12px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 12px 14px;
         display: flex;
         flex-direction: column;
@@ -1764,28 +1920,30 @@ class PassablePetCard extends LitElement {
         justify-content: space-between;
         font-size: 12px;
         font-weight: 600;
+        color: var(--m3-on-surface);
       }
       .ratio-sub {
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
+        font-variant-numeric: tabular-nums;
       }
       .dual-progress-bar {
         height: 10px;
-        border-radius: 5px;
-        background: rgba(0,0,0,0.08);
+        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-highest);
         overflow: hidden;
         display: flex;
       }
       .bar-segment.deep-sleep {
-        background: #673AB7;
+        background: var(--m3-tertiary);
       }
       .bar-segment.nap-sleep {
-        background: #00BCD4;
+        background: var(--m3-info);
       }
       .ratio-legend {
         display: flex;
         gap: 16px;
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
         margin-top: 2px;
       }
       .legend-item {
@@ -1796,10 +1954,10 @@ class PassablePetCard extends LitElement {
       .dot {
         width: 8px;
         height: 8px;
-        border-radius: 50%;
+        border-radius: var(--m3-radius-full);
       }
-      .deep-dot { background: #673AB7; }
-      .nap-dot { background: #00BCD4; }
+      .deep-dot { background: var(--m3-tertiary); }
+      .nap-dot { background: var(--m3-info); }
 
       .wellness-history-grid {
         display: grid;
@@ -1807,34 +1965,45 @@ class PassablePetCard extends LitElement {
         gap: 8px;
       }
       .history-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 10px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 10px 8px;
         display: flex;
         flex-direction: column;
         align-items: center;
         cursor: pointer;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .history-card:hover {
+        background: var(--m3-surface-high);
+      }
+      .history-card:active {
+        transform: scale(0.97);
       }
       .hist-label {
         font-size: 11px;
         font-weight: 600;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .hist-val {
         font-size: 14px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
         margin: 2px 0;
       }
       .hist-sub {
         font-size: 10px;
-        color: var(--secondary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface-variant);
       }
 
       /* LOCATION VIEW */
       .location-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 14px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-lg);
         padding: 14px;
         display: flex;
         flex-direction: column;
@@ -1847,7 +2016,7 @@ class PassablePetCard extends LitElement {
       }
       .loc-pin {
         --mdc-icon-size: 26px;
-        color: var(--primary-color, #ff9800);
+        color: var(--m3-primary);
       }
       .loc-titles {
         display: flex;
@@ -1858,25 +2027,25 @@ class PassablePetCard extends LitElement {
       .loc-primary {
         font-size: 15px;
         font-weight: 700;
-        color: var(--primary-text-color);
+        color: var(--m3-on-surface);
       }
       .loc-secondary {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .loc-zone-chip {
         font-size: 10px;
         font-weight: 700;
         padding: 2px 8px;
-        border-radius: 10px;
-        background: rgba(76, 175, 80, 0.15);
-        color: #4CAF50;
+        border-radius: var(--m3-radius-full);
+        background: color-mix(in srgb, var(--m3-good) 16%, transparent);
+        color: var(--m3-good);
         text-transform: uppercase;
       }
       .coords-row {
         display: flex;
         justify-content: space-between;
-        border-top: 1px solid var(--divider-color, rgba(0,0,0,0.06));
+        border-top: 1px solid var(--m3-outline-variant);
         padding-top: 8px;
       }
       .coord-item {
@@ -1885,12 +2054,13 @@ class PassablePetCard extends LitElement {
       }
       .coord-label {
         font-size: 10px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .coord-val {
         font-size: 12px;
         font-weight: 600;
-        color: var(--primary-text-color);
+        font-variant-numeric: tabular-nums;
+        color: var(--m3-on-surface);
       }
       .map-action-row {
         display: flex;
@@ -1900,21 +2070,30 @@ class PassablePetCard extends LitElement {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        background: var(--primary-color, #ff9800);
-        color: var(--text-primary-color, #fff);
-        padding: 6px 12px;
-        border-radius: 8px;
+        background: var(--m3-primary);
+        color: var(--m3-on-primary);
+        padding: 7px 14px;
+        border-radius: var(--m3-radius-full);
         font-size: 12px;
         font-weight: 600;
         text-decoration: none;
+        transition: filter var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
+      }
+      .map-btn:hover {
+        filter: brightness(1.06);
+      }
+      .map-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
       .map-btn ha-icon {
         --mdc-icon-size: 16px;
       }
 
       .connection-status-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 12px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 10px 14px;
       }
       .conn-item {
@@ -1923,7 +2102,7 @@ class PassablePetCard extends LitElement {
         gap: 12px;
       }
       .conn-icon {
-        color: var(--primary-color, #ff9800);
+        color: var(--m3-primary);
         --mdc-icon-size: 22px;
       }
       .conn-details {
@@ -1932,11 +2111,12 @@ class PassablePetCard extends LitElement {
       }
       .conn-title {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--m3-on-surface-variant);
       }
       .conn-val {
         font-size: 13px;
         font-weight: 700;
+        color: var(--m3-on-surface);
       }
 
       .bases-grid {
@@ -1945,36 +2125,45 @@ class PassablePetCard extends LitElement {
         gap: 8px;
       }
       .base-card {
-        background: var(--secondary-background-color, rgba(0,0,0,0.03));
-        border-radius: 10px;
+        background: var(--m3-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--m3-radius-md);
         padding: 10px;
         display: flex;
         flex-direction: column;
         align-items: center;
         gap: 4px;
         cursor: pointer;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .base-card:hover {
+        background: var(--m3-surface-high);
+      }
+      .base-card:active {
+        transform: scale(0.97);
       }
       .base-name {
         font-size: 12px;
         font-weight: 600;
         text-transform: capitalize;
+        color: var(--m3-on-surface);
       }
       .base-status {
         font-size: 10px;
         font-weight: 700;
-        padding: 1px 6px;
-        border-radius: 8px;
+        padding: 2px 8px;
+        border-radius: var(--m3-radius-full);
       }
-      .base-status.online { background: rgba(76, 175, 80, 0.15); color: #4CAF50; }
-      .base-status.offline { background: rgba(244, 67, 54, 0.15); color: #F44336; }
+      .base-status.online { background: color-mix(in srgb, var(--m3-good) 16%, transparent); color: var(--m3-good); }
+      .base-status.offline { background: color-mix(in srgb, var(--m3-danger) 16%, transparent); color: var(--m3-danger); }
 
       .emergency-lost-trigger {
         margin-top: 4px;
-        background: rgba(244, 67, 54, 0.1);
-        border: 1px solid #F44336;
-        color: #F44336;
-        border-radius: 12px;
-        padding: 10px;
+        background: color-mix(in srgb, var(--m3-danger) 12%, transparent);
+        border: 1px solid color-mix(in srgb, var(--m3-danger) 55%, transparent);
+        color: var(--m3-danger);
+        border-radius: var(--m3-radius-full);
+        padding: 11px 16px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1982,27 +2171,30 @@ class PassablePetCard extends LitElement {
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
-        transition: all 0.2s ease;
+        transition: background var(--m3-effects-fast), color var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
       }
       .emergency-lost-trigger:hover {
-        background: #F44336;
-        color: white;
+        background: var(--m3-danger);
+        color: #ffffff;
+      }
+      .emergency-lost-trigger:active {
+        border-radius: var(--m3-radius-md);
+        transform: scale(0.97);
       }
       .emergency-lost-trigger.active {
-        background: #F44336;
-        color: white;
+        background: var(--m3-danger);
+        color: #ffffff;
         animation: pulseAlert 1.5s infinite;
       }
 
-      /* MODAL DIALOG */
+      /* M3 BASIC DIALOG */
       .modal-backdrop {
         position: absolute;
         top: 0;
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(0, 0, 0, 0.65);
-        backdrop-filter: blur(3px);
+        background: rgba(0, 0, 0, 0.52);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2010,15 +2202,17 @@ class PassablePetCard extends LitElement {
         padding: 16px;
       }
       .modal-box {
-        background: var(--ha-card-background, #fff);
-        border-radius: 16px;
-        padding: 20px;
+        background: var(--m3-surface-high);
+        color: var(--m3-on-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: 28px;
+        padding: 24px;
         width: 100%;
         max-width: 320px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        box-shadow: var(--md-sys-elevation-level3, 0 8px 24px rgba(0, 0, 0, 0.3));
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 14px;
       }
       .modal-header {
         display: flex;
@@ -2030,35 +2224,59 @@ class PassablePetCard extends LitElement {
       }
       .modal-title {
         margin: 0;
-        font-size: 16px;
-        font-weight: 700;
+        font-family: var(--ha-font-family-heading, var(--font-family, inherit));
+        font-size: var(--md-sys-typescale-headline-small-size, 18px);
+        font-weight: 600;
+        color: var(--m3-on-surface);
       }
       .modal-body {
         margin: 0;
-        font-size: 13px;
-        color: var(--secondary-text-color);
-        line-height: 1.4;
+        font-size: var(--md-sys-typescale-body-medium-size, 13.5px);
+        color: var(--m3-on-surface-variant);
+        line-height: 1.45;
       }
       .modal-actions {
         display: flex;
         justify-content: flex-end;
-        gap: 10px;
+        gap: 8px;
         margin-top: 4px;
       }
       .modal-btn {
-        padding: 8px 14px;
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 700;
+        padding: 9px 18px;
+        border-radius: var(--m3-radius-full);
+        font-family: inherit;
+        font-size: var(--md-sys-typescale-label-large-size, 13px);
+        font-weight: 600;
         border: none;
         cursor: pointer;
+        transition: background var(--m3-effects-fast), filter var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
+      }
+      .modal-btn:active {
+        border-radius: var(--m3-radius-sm);
+        transform: scale(0.95);
       }
       .btn-cancel {
-        background: var(--secondary-background-color, #eee);
-        color: var(--primary-text-color);
+        background: var(--m3-surface-highest);
+        color: var(--m3-on-surface);
+      }
+      .btn-cancel:hover {
+        background: var(--m3-state-hover);
       }
       .btn-confirm {
-        color: white;
+        color: var(--m3-on-primary);
+      }
+      .btn-confirm:hover {
+        filter: brightness(1.06);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
       }
     `;
   }
@@ -2232,6 +2450,7 @@ class PassablePetCardEditor extends LitElement {
         flex-direction: column;
         gap: 14px;
         padding: 8px 0;
+        font-family: var(--ha-font-family-body, var(--font-family, inherit));
       }
       .option-row {
         display: flex;
@@ -2241,34 +2460,36 @@ class PassablePetCardEditor extends LitElement {
       .label {
         font-size: 12px;
         font-weight: 600;
-        color: var(--primary-text-color);
+        color: var(--md-sys-color-on-surface, var(--primary-text-color));
       }
       .help-text {
         font-size: 11px;
-        color: var(--secondary-text-color);
+        color: var(--md-sys-color-on-surface-variant, var(--secondary-text-color));
         margin-top: 2px;
       }
       .input-text, .input-select {
         width: 100%;
         padding: 10px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--divider-color, #ccc);
-        background: var(--card-background-color, #fff);
-        color: var(--primary-text-color, #000);
+        border-radius: var(--md-sys-shape-corner-small, 8px);
+        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.25)));
+        background: var(--md-sys-color-surface-container-highest, var(--card-background-color, rgba(128, 128, 128, 0.08)));
+        color: var(--md-sys-color-on-surface, var(--primary-text-color));
         font-size: 14px;
         box-sizing: border-box;
       }
-      .input-text:focus, .input-select:focus {
-        outline: none;
-        border-color: var(--primary-color, #ff9800);
+      .input-text:focus-visible, .input-select:focus-visible {
+        outline: var(--wa-focus-ring, 3px solid var(--md-sys-color-secondary, var(--primary-color)));
+        outline-offset: 2px;
       }
       .accordion-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         padding: 12px 14px;
-        background: var(--secondary-background-color, #f5f5f5);
-        border-radius: 8px;
+        background: var(--md-sys-color-surface-container, var(--card-background-color, rgba(128, 128, 128, 0.06)));
+        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.2)));
+        border-radius: var(--md-sys-shape-corner-large, 16px);
+        color: var(--md-sys-color-on-surface, var(--primary-text-color));
         cursor: pointer;
         font-weight: 600;
         font-size: 13px;
