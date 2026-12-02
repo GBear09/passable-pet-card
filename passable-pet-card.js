@@ -1,12 +1,12 @@
 /**
  * Passable Pet Card
- * Version: 1.1.0
+ * Version: 1.2.0
  * GitHub: https://github.com/GBear09/passable-pet-card
  * Description: A sleek, comprehensive Home Assistant dashboard card for Fi smart dog collars (TryFi)
  * with real-time activity tracking, collar LED controls, lost mode emergency trigger, and native visual UI editor.
  */
 
-const CARD_VERSION = "1.1.0";
+const CARD_VERSION = "1.2.0";
 
 console.info(
   `%c PASSABLE-PET-CARD %c v${CARD_VERSION} `,
@@ -507,6 +507,7 @@ class PassablePetCard extends LitElement {
             class="nav-item ${this._currentView === "overview" ? "active" : ""}"
             @click=${() => this._navigate("overview")}
           >
+            <ha-ripple></ha-ripple>
             <ha-icon icon="mdi:paw"></ha-icon>
             <span>Overview</span>
           </div>
@@ -514,6 +515,7 @@ class PassablePetCard extends LitElement {
             class="nav-item ${this._currentView === "activity" ? "active" : ""}"
             @click=${() => this._navigate("activity")}
           >
+            <ha-ripple></ha-ripple>
             <ha-icon icon="mdi:run-fast"></ha-icon>
             <span>Activity</span>
           </div>
@@ -521,6 +523,7 @@ class PassablePetCard extends LitElement {
             class="nav-item ${this._currentView === "wellness" ? "active" : ""}"
             @click=${() => this._navigate("wellness")}
           >
+            <ha-ripple></ha-ripple>
             <ha-icon icon="mdi:weather-night"></ha-icon>
             <span>Wellness</span>
           </div>
@@ -528,6 +531,7 @@ class PassablePetCard extends LitElement {
             class="nav-item ${this._currentView === "location" ? "active" : ""}"
             @click=${() => this._navigate("location")}
           >
+            <ha-ripple></ha-ripple>
             <ha-icon icon="mdi:crosshairs-gps"></ha-icon>
             <span>Location</span>
           </div>
@@ -623,6 +627,7 @@ class PassablePetCard extends LitElement {
 
           <!-- PLACE & ADDRESS BANNER -->
           <div class="place-banner" @click=${() => this._moreInfo(entities.tracker)}>
+            <ha-ripple></ha-ripple>
             <ha-icon icon="mdi:map-marker-radius" class="place-icon"></ha-icon>
             <div class="place-info">
               <span class="place-title">${placeName}</span>
@@ -636,6 +641,7 @@ class PassablePetCard extends LitElement {
           <!-- Collar Light Toggle & Swatches -->
           <div class="control-card light-control ${isLightOn ? "active" : ""}">
             <div class="control-main" @click=${() => this._toggleCollarLight(entities.light)}>
+              <ha-ripple></ha-ripple>
               <div class="led-bulb-indicator" style="background: ${lightColorHex}; box-shadow: ${isLightOn ? `0 0 12px ${lightColorHex}` : 'none'}"></div>
               <div class="control-text">
                 <span class="control-label">Collar Light</span>
@@ -649,6 +655,7 @@ class PassablePetCard extends LitElement {
                     @click=${() => this._toggleColorPicker()}
                     title="Change Collar Light Color"
                   >
+                    <ha-ripple></ha-ripple>
                     <ha-icon icon="mdi:palette-outline"></ha-icon>
                   </div>
                 `
@@ -660,6 +667,7 @@ class PassablePetCard extends LitElement {
             class="control-card lost-control ${isLost ? "is-lost-active" : ""}"
             @click=${() => this._promptLostMode(entities.lost_mode, isLost ? "Lost" : "Safe")}
           >
+            <ha-ripple></ha-ripple>
             <ha-icon icon="${isLost ? "mdi:alert-decagram" : "mdi:shield-check"}" class="control-icon"></ha-icon>
             <div class="control-text">
               <span class="control-label">${isLost ? "LOST MODE ACTIVE" : "Safety Status"}</span>
@@ -770,18 +778,21 @@ class PassablePetCard extends LitElement {
             class="segment ${tf === "daily" ? "active" : ""}"
             @click=${() => { this._selectedTimeframe = "daily"; this.requestUpdate(); }}
           >
+            <ha-ripple></ha-ripple>
             Today
           </div>
           <div
             class="segment ${tf === "weekly" ? "active" : ""}"
             @click=${() => { this._selectedTimeframe = "weekly"; this.requestUpdate(); }}
           >
+            <ha-ripple></ha-ripple>
             Week
           </div>
           <div
             class="segment ${tf === "monthly" ? "active" : ""}"
             @click=${() => { this._selectedTimeframe = "monthly"; this.requestUpdate(); }}
           >
+            <ha-ripple></ha-ripple>
             Month
           </div>
         </div>
@@ -976,6 +987,7 @@ class PassablePetCard extends LitElement {
                     rel="noopener noreferrer"
                     class="map-btn"
                   >
+                    <ha-ripple></ha-ripple>
                     <ha-icon icon="mdi:google-maps"></ha-icon>
                     <span>Open in Google Maps</span>
                   </a>
@@ -1051,13 +1063,17 @@ class PassablePetCard extends LitElement {
           </div>
           <p class="modal-body">${message}</p>
           <div class="modal-actions">
-            <button type="button" class="modal-btn btn-cancel" @click=${() => this._closeModal()}>Cancel</button>
+            <button type="button" class="modal-btn btn-cancel" @click=${() => this._closeModal()}>
+              <ha-ripple></ha-ripple>
+              Cancel
+            </button>
             <button
               type="button"
               class="modal-btn btn-confirm"
               style="background: ${confirmColor}"
               @click=${() => this._executeLostMode()}
             >
+              <ha-ripple></ha-ripple>
               ${confirmText}
             </button>
           </div>
@@ -1154,16 +1170,17 @@ class PassablePetCard extends LitElement {
         box-shadow: 0 0 16px color-mix(in srgb, var(--m3-danger) 40%, transparent);
       }
 
-      /* TOAST NOTIFICATION */
+      /* TOAST NOTIFICATION (M3 SNACKBAR) */
       .toast {
         position: absolute;
-        top: 16px;
+        bottom: 16px;
+        top: auto;
         left: 50%;
-        transform: translateX(-50%) translateY(-20px);
+        transform: translateX(-50%) translateY(20px);
         background: var(--md-sys-color-inverse-surface, #303030);
         color: var(--md-sys-color-inverse-on-surface, #f5f5f5);
-        padding: 8px 16px;
-        border-radius: var(--m3-radius-full);
+        padding: 10px 16px;
+        border-radius: 4px;
         font-size: 0.85em;
         font-weight: 500;
         pointer-events: none;
@@ -1173,7 +1190,9 @@ class PassablePetCard extends LitElement {
         display: flex;
         align-items: center;
         gap: 8px;
-        box-shadow: var(--md-sys-elevation-level2, 0 4px 12px rgba(0, 0, 0, 0.25));
+        max-width: calc(100% - 32px);
+        box-sizing: border-box;
+        box-shadow: var(--md-sys-elevation-level3, 0 4px 12px rgba(0, 0, 0, 0.25));
       }
       .toast.show {
         opacity: 1;
@@ -1252,15 +1271,20 @@ class PassablePetCard extends LitElement {
       .nav-bar {
         display: flex;
         justify-content: center;
-        gap: 12px;
+        flex-wrap: wrap;
+        gap: 8px;
         background: transparent;
-        padding: 0 16px 12px 16px;
+        padding: 0 12px 12px 12px;
         margin-bottom: 8px;
         border-bottom: 1px solid var(--m3-outline-variant);
         flex-shrink: 0;
       }
       .nav-item {
+        position: relative;
+        overflow: hidden;
+        min-height: 40px;
         padding: 8px 14px;
+        box-sizing: border-box;
         cursor: pointer;
         color: var(--m3-on-surface-variant);
         border-radius: var(--m3-radius-full);
@@ -1517,6 +1541,10 @@ class PassablePetCard extends LitElement {
         width: 100%;
       }
       .control-card {
+        position: relative;
+        overflow: hidden;
+        min-height: 44px;
+        min-width: 0;
         background: var(--m3-surface);
         border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
         border-radius: var(--m3-radius-md);
@@ -1525,6 +1553,7 @@ class PassablePetCard extends LitElement {
         align-items: center;
         justify-content: space-between;
         cursor: pointer;
+        box-sizing: border-box;
         transition: background var(--m3-effects-fast), border-color var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
       }
       .control-card:hover {
@@ -1536,10 +1565,13 @@ class PassablePetCard extends LitElement {
         transform: scale(0.97);
       }
       .control-main {
+        position: relative;
+        overflow: hidden;
         display: flex;
         align-items: center;
         gap: 10px;
         flex-grow: 1;
+        min-width: 0;
       }
       .led-bulb-indicator {
         width: 14px;
@@ -1566,7 +1598,12 @@ class PassablePetCard extends LitElement {
         color: var(--m3-danger);
       }
       .color-palette-btn {
-        padding: 4px;
+        position: relative;
+        overflow: hidden;
+        min-width: 36px;
+        min-height: 36px;
+        padding: 6px;
+        box-sizing: border-box;
         border-radius: var(--m3-radius-full);
         display: flex;
         align-items: center;
@@ -1684,30 +1721,46 @@ class PassablePetCard extends LitElement {
         color: var(--m3-on-surface-variant);
       }
 
-      /* ACTIVITY VIEW STYLES */
+      /* ACTIVITY VIEW STYLES - M3E CONNECTED BUTTON GROUP */
       .segmented-control {
         display: flex;
-        background: var(--m3-surface-high);
-        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
-        border-radius: var(--m3-radius-full);
-        padding: 4px;
-        gap: 4px;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        padding: 0;
+        gap: 2px;
         width: 100%;
         box-sizing: border-box;
       }
       .segment {
+        position: relative;
+        overflow: hidden;
         flex: 1;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
         text-align: center;
-        padding: 7px 0;
+        padding: 8px 12px;
+        box-sizing: border-box;
         font-size: 12px;
         font-weight: 600;
-        border-radius: var(--m3-radius-full);
+        background: var(--m3-surface-high);
+        border-radius: 8px;
         cursor: pointer;
         color: var(--m3-on-surface-variant);
         transition: background var(--m3-effects-default), color var(--m3-effects-fast), border-radius var(--m3-spatial-fast), transform var(--m3-spatial-fast);
       }
+      .segment:first-child {
+        border-top-left-radius: var(--m3-radius-full);
+        border-bottom-left-radius: var(--m3-radius-full);
+      }
+      .segment:last-child {
+        border-top-right-radius: var(--m3-radius-full);
+        border-bottom-right-radius: var(--m3-radius-full);
+      }
       .segment:hover:not(.active) {
-        background: var(--m3-state-hover);
+        background: color-mix(in srgb, var(--m3-surface-high) 85%, var(--m3-on-surface) 15%);
         color: var(--m3-on-surface);
       }
       .segment:active {
@@ -1717,6 +1770,7 @@ class PassablePetCard extends LitElement {
       .segment.active {
         background: var(--m3-secondary-container);
         color: var(--m3-on-secondary-container);
+        border-radius: var(--m3-radius-full);
         box-shadow: var(--md-sys-elevation-level1, 0 1px 4px rgba(0, 0, 0, 0.12));
       }
 
@@ -1927,11 +1981,27 @@ class PassablePetCard extends LitElement {
         font-variant-numeric: tabular-nums;
       }
       .dual-progress-bar {
-        height: 10px;
+        height: 8px;
         border-radius: var(--m3-radius-full);
-        background: var(--m3-surface-highest);
-        overflow: hidden;
+        background: transparent;
         display: flex;
+        align-items: center;
+        gap: 4px;
+        width: 100%;
+      }
+      .dual-progress-bar::after {
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--m3-primary);
+        flex-shrink: 0;
+      }
+      .bar-segment {
+        height: 100%;
+        border-radius: var(--m3-radius-full);
+        min-width: 4px;
+        transition: width var(--m3-spatial-default);
       }
       .bar-segment.deep-sleep {
         background: var(--m3-tertiary);
@@ -2067,12 +2137,17 @@ class PassablePetCard extends LitElement {
         justify-content: flex-end;
       }
       .map-btn {
+        position: relative;
+        overflow: hidden;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
+        min-height: 36px;
         gap: 6px;
         background: var(--m3-primary);
         color: var(--m3-on-primary);
-        padding: 7px 14px;
+        padding: 8px 16px;
+        box-sizing: border-box;
         border-radius: var(--m3-radius-full);
         font-size: 12px;
         font-weight: 600;
@@ -2158,12 +2233,16 @@ class PassablePetCard extends LitElement {
       .base-status.offline { background: color-mix(in srgb, var(--m3-danger) 16%, transparent); color: var(--m3-danger); }
 
       .emergency-lost-trigger {
+        position: relative;
+        overflow: hidden;
+        min-height: 44px;
         margin-top: 4px;
         background: color-mix(in srgb, var(--m3-danger) 12%, transparent);
         border: 1px solid color-mix(in srgb, var(--m3-danger) 55%, transparent);
         color: var(--m3-danger);
         border-radius: var(--m3-radius-full);
         padding: 11px 16px;
+        box-sizing: border-box;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2242,6 +2321,9 @@ class PassablePetCard extends LitElement {
         margin-top: 4px;
       }
       .modal-btn {
+        position: relative;
+        overflow: hidden;
+        min-height: 40px;
         padding: 9px 18px;
         border-radius: var(--m3-radius-full);
         font-family: inherit;
@@ -2469,17 +2551,22 @@ class PassablePetCardEditor extends LitElement {
       }
       .input-text, .input-select {
         width: 100%;
-        padding: 10px 12px;
-        border-radius: var(--md-sys-shape-corner-small, 8px);
-        border: 1px solid var(--md-sys-color-outline-variant, var(--divider-color, rgba(128, 128, 128, 0.25)));
-        background: var(--md-sys-color-surface-container-highest, var(--card-background-color, rgba(128, 128, 128, 0.08)));
+        min-height: 44px;
+        padding: 10px 14px;
+        border-radius: var(--md-sys-shape-corner-extra-small, 4px);
+        border: 1px solid var(--md-sys-color-outline, var(--divider-color, #79747e));
+        background: transparent;
         color: var(--md-sys-color-on-surface, var(--primary-text-color));
         font-size: 14px;
         box-sizing: border-box;
+        transition: border-color 0.15s ease, border-width 0.15s ease;
       }
+      .input-text:focus, .input-select:focus,
       .input-text:focus-visible, .input-select:focus-visible {
-        outline: var(--wa-focus-ring, 3px solid var(--md-sys-color-secondary, var(--primary-color)));
-        outline-offset: 2px;
+        outline: none;
+        border-color: var(--md-sys-color-primary, var(--primary-color));
+        border-width: 2px;
+        padding: 9px 13px;
       }
       .accordion-header {
         display: flex;
