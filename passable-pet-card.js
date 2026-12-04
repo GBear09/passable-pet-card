@@ -1,12 +1,12 @@
 /**
  * Passable Pet Card
- * Version: 1.2.0
+ * Version: 1.3.0
  * GitHub: https://github.com/GBear09/passable-pet-card
  * Description: A sleek, comprehensive Home Assistant dashboard card for Fi smart dog collars (TryFi)
  * with real-time activity tracking, collar LED controls, lost mode emergency trigger, and native visual UI editor.
  */
 
-const CARD_VERSION = "1.2.0";
+const CARD_VERSION = "1.3.0";
 
 console.info(
   `%c PASSABLE-PET-CARD %c v${CARD_VERSION} `,
@@ -105,8 +105,12 @@ class PassablePetCard extends LitElement {
     this._touchStartX = null;
     this._touchStartY = null;
     this._onKeyDown = (ev) => {
-      if (ev.key === "Escape" && this._confirmModal) {
-        this._closeModal();
+      if (ev.key === "Escape") {
+        if (this._confirmModal) {
+          this._closeModal();
+        } else if (this._showColorPicker && this.config?.detail_mode === "popup") {
+          this._showColorPicker = false;
+        }
       }
     };
   }
@@ -123,6 +127,7 @@ class PassablePetCard extends LitElement {
 
   setConfig(config) {
     if (!config) throw new Error("Invalid configuration");
+    const detailMode = config.detail_mode === "popup" ? "popup" : "expand";
     this.config = {
       title: config.title || config.name || "",
       subtitle: config.subtitle || "",
@@ -133,7 +138,11 @@ class PassablePetCard extends LitElement {
       prefix: config.prefix || "",
       entity: config.entity || config.tracker || "",
       ...config,
+      detail_mode: detailMode,
     };
+    if (detailMode === "popup") {
+      this._showColorPicker = false;
+    }
   }
 
   getCardSize() {
@@ -169,6 +178,7 @@ class PassablePetCard extends LitElement {
       entity: defaultEntity || "device_tracker.hudson_tracker",
       step_goal: 15000,
       distance_unit: "auto",
+      detail_mode: "expand",
     };
   }
 
@@ -312,10 +322,14 @@ class PassablePetCard extends LitElement {
   }
 
   _toggleColorPicker() {
+    if (this.config?.detail_mode === "popup") {
+      this._confirmModal = null;
+    }
     this._showColorPicker = !this._showColorPicker;
   }
 
   _promptLostMode(lostModeEntity, currentStatus) {
+    this._showColorPicker = false;
     const isLost = currentStatus?.toLowerCase() === "lost";
     this._confirmModal = {
       entity: lostModeEntity,
@@ -544,6 +558,11 @@ class PassablePetCard extends LitElement {
 
         <!-- CONFIRMATION MODAL (LOST MODE) -->
         ${this._confirmModal ? this._renderConfirmModal() : ""}
+
+        <!-- COLLAR COLOR SWATCHES POPUP (POPUP MODE) -->
+        ${this.config?.detail_mode === "popup" && this._showColorPicker && !this._confirmModal && entities.light
+          ? this._renderColorPickerModal(entities.light)
+          : ""}
       </ha-card>
     `;
   }
@@ -677,7 +696,7 @@ class PassablePetCard extends LitElement {
         </div>
 
         <!-- COLLAR COLOR SWATCHES DRAWER -->
-        ${this._showColorPicker && entities.light
+        ${this._showColorPicker && entities.light && this.config?.detail_mode !== "popup"
           ? html`
               <div class="color-drawer">
                 <div class="drawer-title">Choose Collar LED Color:</div>
@@ -1038,6 +1057,53 @@ class PassablePetCard extends LitElement {
         >
           <ha-icon icon="mdi:alert-octagon"></ha-icon>
           <span>${isLost ? "DEACTIVATE LOST DOG MODE" : "ACTIVATE EMERGENCY LOST MODE"}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // --- COLLAR COLOR PICKER MODAL (POPUP MODE) ---
+  _renderColorPickerModal(lightEntity) {
+    return html`
+      <div class="popup-overlay" @click=${() => (this._showColorPicker = false)}>
+        <div
+          class="popup-content"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Collar LED Color"
+          @click=${(e) => e.stopPropagation()}
+        >
+          <div class="popup-header">
+            <button
+              type="button"
+              class="popup-close-btn"
+              aria-label="Close"
+              @click=${() => (this._showColorPicker = false)}
+            >
+              <ha-ripple></ha-ripple>
+              <ha-icon icon="mdi:close"></ha-icon>
+            </button>
+            <div class="popup-title-wrap">
+              <h3 class="popup-title">Collar LED Color</h3>
+              <span class="popup-subtitle">Tap a swatch to update collar light</span>
+            </div>
+          </div>
+          <div class="popup-swatch-grid">
+            ${COLLAR_COLORS.map(
+              (c) => html`
+                <button
+                  type="button"
+                  class="popup-color-swatch"
+                  style="background-color: ${c.hex}"
+                  title="${c.name}"
+                  aria-label="${c.name}"
+                  @click=${() => this._setCollarColor(lightEntity, c.rgb, c.name)}
+                >
+                  <ha-ripple></ha-ripple>
+                </button>
+              `
+            )}
+          </div>
         </div>
       </div>
     `;
@@ -2351,6 +2417,135 @@ class PassablePetCard extends LitElement {
         filter: brightness(1.06);
       }
 
+      /* M3E POPUP MODAL / MOBILE BOTTOM SHEET (COLOR PICKER) */
+      .popup-overlay {
+        position: fixed;
+        inset: 0;
+        background: var(--mdc-dialog-scrim-color, rgba(0, 0, 0, 0.45));
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 16px;
+        animation: petPopupFadeIn var(--m3-effects-fast);
+      }
+      .popup-content {
+        background: var(--ha-dialog-surface-background, var(--m3-surface-high));
+        color: var(--m3-on-surface);
+        border: 1px solid color-mix(in srgb, var(--m3-outline-variant) 55%, transparent);
+        border-radius: var(--ha-dialog-border-radius, 28px);
+        padding: 20px 22px 24px;
+        width: 100%;
+        max-width: 360px;
+        box-shadow: var(--md-sys-elevation-level3, 0 12px 32px rgba(0, 0, 0, 0.32));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        box-sizing: border-box;
+        animation: petPopupScaleIn var(--m3-spatial-default);
+      }
+      .popup-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .popup-close-btn {
+        position: relative;
+        overflow: hidden;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        border-radius: var(--m3-radius-full);
+        border: none;
+        background: var(--m3-surface-highest);
+        color: var(--m3-on-surface);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition: background var(--m3-effects-fast), transform var(--m3-spatial-fast);
+      }
+      .popup-close-btn:hover {
+        background: var(--m3-state-hover);
+      }
+      .popup-close-btn:active {
+        transform: scale(0.92);
+      }
+      .popup-close-btn ha-icon {
+        --mdc-icon-size: 20px;
+      }
+      .popup-title-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .popup-title {
+        margin: 0;
+        font-family: var(--ha-font-family-heading, var(--font-family, inherit));
+        font-size: var(--md-sys-typescale-title-large-size, 18px);
+        font-weight: 600;
+        color: var(--m3-on-surface);
+        line-height: 1.25;
+      }
+      .popup-subtitle {
+        font-size: 12px;
+        color: var(--m3-on-surface-variant);
+      }
+      .popup-swatch-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 12px;
+        justify-items: center;
+        padding: 4px 0;
+      }
+      .popup-color-swatch {
+        position: relative;
+        overflow: hidden;
+        width: 42px;
+        height: 42px;
+        border-radius: var(--m3-radius-full);
+        cursor: pointer;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        border: 2px solid var(--m3-surface-low);
+        padding: 0;
+        transition: transform var(--m3-spatial-fast), box-shadow var(--m3-effects-fast);
+      }
+      .popup-color-swatch:hover {
+        transform: scale(1.14);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      }
+      .popup-color-swatch:active {
+        transform: scale(0.95);
+      }
+      @keyframes petPopupFadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes petPopupScaleIn {
+        from { opacity: 0; transform: scale(0.94) translateY(8px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      @keyframes petSheetSlideUp {
+        from { opacity: 0; transform: translateY(100%); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @media (max-width: 600px) {
+        .popup-overlay {
+          align-items: flex-end;
+          padding: 0;
+        }
+        .popup-content {
+          max-width: 100%;
+          border-radius: var(--ha-dialog-border-radius, 28px) var(--ha-dialog-border-radius, 28px) 0 0;
+          padding: 18px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+          animation: petSheetSlideUp var(--m3-spatial-default);
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *,
         *::before,
@@ -2480,6 +2675,19 @@ class PassablePetCardEditor extends LitElement {
             <option value="auto">Auto (from sensor)</option>
             <option value="km">Kilometers (km)</option>
             <option value="mi">Miles (mi)</option>
+          </select>
+        </div>
+
+        <div class="option-row">
+          <label class="label">Item Click Behavior</label>
+          <select
+            class="input-select"
+            .value=${this._config.detail_mode === "popup" ? "popup" : "expand"}
+            .configValue=${"detail_mode"}
+            @change=${this._valueChanged}
+          >
+            <option value="expand">Expand Inline (Best for Phones)</option>
+            <option value="popup">Open Popup (Best for Wall Dashboards)</option>
           </select>
         </div>
 
